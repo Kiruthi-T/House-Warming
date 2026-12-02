@@ -22,10 +22,9 @@ type Particle = {
 };
 
 const VIDEO_DURATION_SECONDS = 10.03;
-const CROSSFADE_LEAD_SECONDS = 1.15;
-const ENTER_DISSOLVE_MS = 1150;
+const ENTER_DISSOLVE_MS = 950;
 const SKIP_DISSOLVE_MS = 400;
-const VIDEO_BUFFER_TIMEOUT_MS = 3500;
+const VIDEO_BUFFER_TIMEOUT_MS = 4500;
 
 export default function CinematicIntro({
   phase,
@@ -81,7 +80,7 @@ export default function CinematicIntro({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [beginCrossfade]);
 
-  // Play the single 16:9 intro video at native 1.0x speed and synchronize crossfade with its golden finale
+  // Start smoothly once enough frames are buffered, and play all the way to the video's end
   useEffect(() => {
     if (useFallback) return;
 
@@ -92,13 +91,22 @@ export default function CinematicIntro({
     video.defaultMuted = true;
     video.playsInline = true;
 
-    const playPromise = video.play();
-    if (playPromise && typeof playPromise.catch === "function") {
-      playPromise.catch(() => {
-        if (!hasStartedPlayingRef.current && !crossfadeTriggeredRef.current) {
-          setUseFallback(true);
-        }
-      });
+    const tryPlay = () => {
+      if (crossfadeTriggeredRef.current || !videoRef.current) return;
+      const playPromise = videoRef.current.play();
+      if (playPromise && typeof playPromise.catch === "function") {
+        playPromise.catch(() => {
+          if (!hasStartedPlayingRef.current && !crossfadeTriggeredRef.current) {
+            setUseFallback(true);
+          }
+        });
+      }
+    };
+
+    if (video.readyState >= 3) {
+      tryPlay();
+    } else {
+      video.addEventListener("canplay", tryPlay, { once: true });
     }
 
     const bufferWatchdog = window.setTimeout(() => {
@@ -120,9 +128,9 @@ export default function CinematicIntro({
           Number.isFinite(v.duration) && v.duration > 0
             ? v.duration
             : VIDEO_DURATION_SECONDS;
-        const transitionAt = Math.max(0.5, duration - CROSSFADE_LEAD_SECONDS);
 
-        if (v.currentTime >= transitionAt || v.ended) {
+        // Play all the way to the final frame before dissolving into the homepage
+        if (v.ended || v.currentTime >= duration - 0.04) {
           beginCrossfade("enter");
           return;
         }
@@ -134,6 +142,7 @@ export default function CinematicIntro({
     rafId = window.requestAnimationFrame(monitorPlayback);
 
     return () => {
+      video.removeEventListener("canplay", tryPlay);
       window.clearTimeout(bufferWatchdog);
       window.cancelAnimationFrame(rafId);
     };
@@ -150,7 +159,7 @@ export default function CinematicIntro({
     return () => window.clearTimeout(timer);
   }, [beginCrossfade, useFallback]);
 
-  // Subtle ambient golden dust motes matching the site's warm gold atmosphere
+  // Lightweight ambient golden dust motes (pre-rendered sprite avoids per-frame gradient allocations)
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -161,6 +170,27 @@ export default function CinematicIntro({
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReducedMotion) return;
+
+    const spriteSize = 24;
+    const sprite = document.createElement("canvas");
+    sprite.width = spriteSize;
+    sprite.height = spriteSize;
+    const sCtx = sprite.getContext("2d");
+    if (sCtx) {
+      const g = sCtx.createRadialGradient(
+        spriteSize / 2,
+        spriteSize / 2,
+        0,
+        spriteSize / 2,
+        spriteSize / 2,
+        spriteSize / 2,
+      );
+      g.addColorStop(0, "rgba(243, 229, 200, 1)");
+      g.addColorStop(0.45, "rgba(223, 183, 108, 0.42)");
+      g.addColorStop(1, "rgba(223, 183, 108, 0)");
+      sCtx.fillStyle = g;
+      sCtx.fillRect(0, 0, spriteSize, spriteSize);
+    }
 
     let width = window.innerWidth;
     let height = window.innerHeight;
@@ -176,14 +206,14 @@ export default function CinematicIntro({
     resize();
     window.addEventListener("resize", resize);
 
-    const count = width < 640 ? 18 : 28;
+    const count = width < 640 ? 14 : 22;
     const particles: Particle[] = Array.from({ length: count }, () => ({
       x: Math.random() * width,
       y: Math.random() * height,
       vx: (Math.random() - 0.5) * 0.2,
       vy: -(0.14 + Math.random() * 0.28),
-      radius: 1.0 + Math.random() * 1.5,
-      alpha: 0.14 + Math.random() * 0.3,
+      radius: 1.0 + Math.random() * 1.4,
+      alpha: 0.16 + Math.random() * 0.28,
       phase: Math.random() * Math.PI * 2,
     }));
 
@@ -204,24 +234,17 @@ export default function CinematicIntro({
         if (p.x > width + 12) p.x = -12;
 
         const pulse = 0.6 + 0.4 * Math.sin(frameCount * 0.04 + p.phase);
-        const alpha = p.alpha * pulse;
-
-        const grad = ctx.createRadialGradient(
-          p.x,
-          p.y,
-          0,
-          p.x,
-          p.y,
-          p.radius * 2.5,
+        ctx.globalAlpha = p.alpha * pulse;
+        const drawSize = p.radius * 5;
+        ctx.drawImage(
+          sprite,
+          p.x - drawSize / 2,
+          p.y - drawSize / 2,
+          drawSize,
+          drawSize,
         );
-        grad.addColorStop(0, `rgba(243, 229, 200, ${alpha})`);
-        grad.addColorStop(0.5, `rgba(223, 183, 108, ${alpha * 0.42})`);
-        grad.addColorStop(1, "rgba(223, 183, 108, 0)");
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.radius * 2.5, 0, Math.PI * 2);
-        ctx.fill();
       }
+      ctx.globalAlpha = 1;
 
       frameId = window.requestAnimationFrame(render);
     };
@@ -255,7 +278,6 @@ export default function CinematicIntro({
           <video
             ref={videoRef}
             className={styles.introVideo}
-            autoPlay
             muted
             playsInline
             preload="auto"
