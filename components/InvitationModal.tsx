@@ -1,195 +1,225 @@
-
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 type Props = {
   onClose: () => void;
 };
 
-const EVENT_DATE = "2026-12-13T09:00:00+05:30";
-const EVENT_TIME = "9:00 AM";
+const TEMPLATE_SRC = "/invitation-template-clean.jpg";
+const EVENT_TIME = "6:00 AM – 10:00 AM";
 const VENUE = "Our New Home";
-const VENUE_ADDRESS = "";
 
 export default function InvitationModal({ onClose }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const templateImageRef = useRef<HTMLImageElement | null>(null);
+
   const [name, setName] = useState("");
   const [blessing, setBlessing] = useState("");
   const [generated, setGenerated] = useState(false);
   const [error, setError] = useState("");
 
-  function drawInvitation() {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const width = 900;
-    const height = 1200;
-
-    canvas.width = width;
-    canvas.height = height;
-
-    // Warm paper background
-    const background = ctx.createLinearGradient(0, 0, width, height);
-    background.addColorStop(0, "#fff8e9");
-    background.addColorStop(0.5, "#f8edda");
-    background.addColorStop(1, "#fffaf0");
-
-    ctx.fillStyle = background;
-    ctx.fillRect(0, 0, width, height);
-
-    // Green ornamental frame
-    ctx.strokeStyle = "#174534";
-    ctx.lineWidth = 5;
-    ctx.strokeRect(38, 38, width - 76, height - 76);
-
-    ctx.strokeStyle = "#c59a53";
-    ctx.lineWidth = 2;
-    ctx.strokeRect(53, 53, width - 106, height - 106);
-
-    // Decorative arch
-    ctx.beginPath();
-    ctx.moveTo(190, 410);
-    ctx.lineTo(190, 270);
-    ctx.arc(width / 2, 270, 260, Math.PI, 0);
-    ctx.lineTo(710, 410);
-    ctx.strokeStyle = "#c59a53";
-    ctx.lineWidth = 3;
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(215, 410);
-    ctx.lineTo(215, 278);
-    ctx.arc(width / 2, 278, 235, Math.PI, 0);
-    ctx.lineTo(685, 410);
-    ctx.strokeStyle = "#dfc28a";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    // Small decorative elements
-    ctx.textAlign = "center";
-    ctx.fillStyle = "#b58a47";
-    ctx.font = "32px Georgia";
-    ctx.fillText("✦  ❋  ✦", width / 2, 115);
-
-    ctx.fillStyle = "#174534";
-    ctx.font = "bold 23px Georgia";
-    ctx.fillText("WITH JOY IN OUR HEARTS", width / 2, 180);
-
-    ctx.font = "100px Georgia";
-    ctx.fillText("🪔", width / 2, 335);
-
-    ctx.fillStyle = "#9b763d";
-    ctx.font = "italic 27px Georgia";
-    ctx.fillText("A special invitation", width / 2, 455);
-
-    ctx.fillStyle = "#174534";
-    ctx.font = "58px Georgia";
-    ctx.fillText("A New Home,", width / 2, 535);
-
-    ctx.fillStyle = "#9b763d";
-    ctx.font = "italic 62px Georgia";
-    ctx.fillText("A New Beginning", width / 2, 605);
-
-    // Family Invitation Heading
-    ctx.fillStyle = "#9b763d";
-    ctx.font = "italic 19px Georgia";
-    ctx.fillText("✦ With the love and blessings of our family ✦", width / 2, 660);
-
-    ctx.fillStyle = "#174534";
-    ctx.font = "bold 24px Georgia";
-    ctx.fillText("C. Thiruneelakandan & T. Selvanayaki", width / 2, 695);
-
-    ctx.fillStyle = "#9b763d";
-    ctx.font = "italic 17px Georgia";
-    ctx.fillText("together with", width / 2, 725);
-
-    ctx.fillStyle = "#174534";
-    ctx.font = "bold 21px Georgia";
-    ctx.fillText("T. Monika & T. Kiruthika", width / 2, 755);
-
-    // Event details divider
-    ctx.strokeStyle = "#d9bd84";
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(180, 785);
-    ctx.lineTo(720, 785);
-    ctx.stroke();
-
-    const eventDate = new Date(EVENT_DATE).toLocaleDateString("en-US", {
-      weekday: "long",
-      month: "long",
-      day: "numeric",
-      year: "numeric",
-      timeZone: "Asia/Kolkata",
-    });
-
-    ctx.fillStyle = "#174534";
-    ctx.font = "bold 26px Georgia";
-    ctx.fillText(eventDate, width / 2, 825);
-
-    ctx.fillStyle = "#6f6b5e";
-    ctx.font = "22px Georgia";
-    ctx.fillText(`${EVENT_TIME}  ·  ${VENUE}`, width / 2, 865);
-
-    let nextY = 915;
-
-    if (name.trim()) {
-      ctx.fillStyle = "#9b763d";
-      ctx.font = "italic 21px Georgia";
-      ctx.fillText("With love for", width / 2, nextY);
-      nextY += 34;
-
-      ctx.fillStyle = "#174534";
-      ctx.font = "bold 28px Georgia";
-      ctx.fillText(name.trim().slice(0, 60), width / 2, nextY);
-      nextY += 44;
-    }
-
-    if (blessing.trim()) {
-      const words = blessing.trim().split(/\s+/);
-      const lines: string[] = [];
-      let line = "";
-
-      for (const word of words) {
-        const testLine = line ? `${line} ${word}` : word;
-
-        ctx.font = "italic 19px Georgia";
-
-        if (ctx.measureText(testLine).width > 620 && line) {
-          lines.push(line);
-          line = word;
-        } else {
-          line = testLine;
+  const renderCanvas = useCallback(
+    async (
+      img: HTMLImageElement,
+      guestName: string,
+      guestBlessing: string,
+    ) => {
+      if (typeof document !== "undefined" && document.fonts?.ready) {
+        try {
+          await document.fonts.ready;
+        } catch {
+          // Continue with fallback fonts if font loading fails
         }
       }
 
-      if (line) lines.push(line);
+      const canvas = canvasRef.current;
+      if (!canvas) return;
 
-      ctx.fillStyle = "#6f6b5e";
-      ctx.font = "italic 18px Georgia";
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
 
-      lines.slice(0, 3).forEach((text, index) => {
-        ctx.fillText(text, width / 2, nextY + index * 26);
+      const width = img.naturalWidth || 1024;
+      const height = img.naturalHeight || 1536;
+
+      canvas.width = width;
+      canvas.height = height;
+
+      // Draw clean base template (exact house, lamp, kalash, Ganesha, leaves & colors)
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const centerX = width / 2;
+
+      // Top cordials
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#2b4032";
+      ctx.font = '600 20px "DM Sans", sans-serif';
+      ctx.fillText("YOU ARE CORDIALLY INVITED TO OUR", centerX, 224);
+
+      // "HOUSE"
+      ctx.fillStyle = "#1d3326";
+      ctx.font = '500 132px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText("HOUSE", centerX, 360);
+
+      // "Warming"
+      ctx.fillStyle = "#b68936";
+      ctx.font = '400 112px "Great Vibes", "Cormorant Garamond", cursive';
+      ctx.fillText("Warming", centerX, 466);
+
+      // "FUNCTION" with leaf flourishes
+      ctx.fillStyle = "#1d3326";
+      ctx.font = '600 40px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText("F U N C T I O N", centerX, 536);
+
+      // Subtle gold lotus ornament line
+      ctx.strokeStyle = "#b68936";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(315, 574);
+      ctx.lineTo(468, 574);
+      ctx.moveTo(556, 574);
+      ctx.lineTo(709, 574);
+      ctx.stroke();
+
+      ctx.fillStyle = "#b68936";
+      ctx.font = '26px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText("❋", centerX, 583);
+
+      // Invitation body copy (or personalized greeting when guest name is entered)
+      const trimmedName = guestName.trim();
+      ctx.fillStyle = "#2b4032";
+      ctx.font = '500 23px "Cormorant Garamond", Georgia, serif';
+      if (trimmedName) {
+        ctx.fillText(
+          `Dear ${trimmedName.slice(0, 42)}, with immense joy and gratitude to the Almighty,`,
+          centerX,
+          632,
+        );
+      } else {
+        ctx.fillText(
+          "With immense joy and gratitude to the Almighty,",
+          centerX,
+          632,
+        );
+      }
+      ctx.fillText(
+        "we are delighted to invite you and your family",
+        centerX,
+        664,
+      );
+      ctx.fillText("to grace the auspicious occasion of our", centerX, 696);
+
+      // "HOUSE WARMING CEREMONY"
+      ctx.fillStyle = "#1d3326";
+      ctx.font = '700 28px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText("HOUSE WARMING CEREMONY", centerX, 746);
+
+      // Date & Time next to the calendar icon & vertical rule
+      const dateCenterX = 590;
+      ctx.fillStyle = "#1d3326";
+      ctx.font = '600 54px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText("13.12.2026", dateCenterX, 855);
+
+      ctx.fillStyle = "#b68936";
+      ctx.font = '400 44px "Great Vibes", "Cormorant Garamond", cursive';
+      ctx.fillText("Sunday", dateCenterX, 906);
+
+      ctx.fillStyle = "#2b4032";
+      ctx.font = '600 18px "DM Sans", sans-serif';
+      ctx.fillText(`${EVENT_TIME}  ·  ${VENUE}`, dateCenterX, 934);
+
+      // Right-side blessing under the house-heart icon (custom or default)
+      const blessingText =
+        guestBlessing.trim() ||
+        "May this home be filled with happiness, prosperity, good health and countless blessings.";
+
+      const words = blessingText.split(/\s+/);
+      const lines: string[] = [];
+      let currentLine = "";
+      ctx.font = '500 22px "Cormorant Garamond", Georgia, serif';
+
+      for (const word of words) {
+        const testLine = currentLine ? `${currentLine} ${word}` : word;
+        if (ctx.measureText(testLine).width > 260 && currentLine) {
+          lines.push(currentLine);
+          currentLine = word;
+        } else {
+          currentLine = testLine;
+        }
+      }
+      if (currentLine) lines.push(currentLine);
+
+      const visibleLines = lines.slice(0, 4);
+      const lineHeight = 29;
+      const blessingStartY =
+        1112 - ((visibleLines.length - 1) * lineHeight) / 2;
+
+      ctx.fillStyle = "#1f3326";
+      ctx.textAlign = "center";
+      visibleLines.forEach((lineText, idx) => {
+        ctx.fillText(lineText, 756, blessingStartY + idx * lineHeight);
       });
+
+      // Bottom curved arch: closing line, "Warm Regards" & family names
+      ctx.fillStyle = "#2b4032";
+      ctx.font = '500 21px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText(
+        "We look forward to your presence",
+        centerX - 10,
+        1372,
+      );
+      ctx.fillText(
+        "and blessings on this special occasion.",
+        centerX - 10,
+        1398,
+      );
+
+      ctx.fillStyle = "#b68936";
+      ctx.font = '400 48px "Great Vibes", "Cormorant Garamond", cursive';
+      ctx.fillText("Warm Regards", centerX - 10, 1456);
+
+      ctx.fillStyle = "#1d3326";
+      ctx.font = '600 20px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText(
+        "C. Thiruneelakandan & T. Selvanayaki  ·  T. Monika & T. Kiruthika",
+        centerX - 10,
+        1496,
+      );
+
+      setGenerated(true);
+      setError("");
+    },
+    [],
+  );
+
+  const drawInvitation = useCallback(() => {
+    if (templateImageRef.current) {
+      void renderCanvas(templateImageRef.current, name, blessing);
+      return;
     }
 
-    ctx.fillStyle = "#9b763d";
-    ctx.font = "24px Georgia";
-    ctx.fillText("✦  We look forward to welcoming you  ✦", width / 2, 1115);
-
-    setGenerated(true);
-    setError("");
-  }
+    const img = new Image();
+    img.onload = () => {
+      templateImageRef.current = img;
+      void renderCanvas(img, name, blessing);
+    };
+    img.onerror = () => {
+      setError("Unable to load the invitation template. Please try again.");
+    };
+    img.src = TEMPLATE_SRC;
+  }, [blessing, name, renderCanvas]);
 
   useEffect(() => {
-    drawInvitation();
-    // Draw the initial invitation when the modal opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    const img = new Image();
+    img.onload = () => {
+      templateImageRef.current = img;
+      void renderCanvas(img, "", "");
+    };
+    img.onerror = () => {
+      setError("Unable to load the invitation template.");
+    };
+    img.src = TEMPLATE_SRC;
+  }, [renderCanvas]);
 
   function downloadInvitation() {
     const canvas = canvasRef.current;
@@ -231,7 +261,7 @@ export default function InvitationModal({ onClose }: Props) {
         <h2 id="invitation-title">Your invitation</h2>
         <p>
           Add your name or a little blessing to personalize your invitation.
-          Leave everything blank to keep it simple.
+          Leave everything blank to keep the classic card.
         </p>
 
         <label className="form-field">
@@ -268,7 +298,11 @@ export default function InvitationModal({ onClose }: Props) {
           aria-label="Personalized housewarming invitation preview"
         />
 
-        {error && <p className="form-status" role="alert">{error}</p>}
+        {error && (
+          <p className="form-status form-status-error" role="alert">
+            {error}
+          </p>
+        )}
 
         <div className="modal-actions">
           <button

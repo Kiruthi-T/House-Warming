@@ -1,10 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import InvitationModal from "@/components/InvitationModal";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
-const EVENT_DATE = "2026-12-13T09:00:00+05:30";
-const EVENT_TIME = "9:00 AM";
+const EVENT_DATE = "2026-12-13T06:00:00+05:30";
+const EVENT_TIME = "6:00 AM – 10:00 AM";
 const VENUE = "Our New Home";
 
 // Exact Google Maps location for 10.9772343, 77.2697852
@@ -51,7 +50,7 @@ export default function HomePage() {
   const [status, setStatus] = useState("");
   const [statusType, setStatusType] = useState<"success" | "error" | "">("");
   const [submitting, setSubmitting] = useState(false);
-  const [invitationOpen, setInvitationOpen] = useState(false);
+  const [downloadingCard, setDownloadingCard] = useState(false);
   const [hasScrolled, setHasScrolled] = useState(false);
 
   // Intersection observer for smooth scroll reveals
@@ -155,18 +154,34 @@ export default function HomePage() {
   }
 
   async function shareWebsite() {
+    const shareMessage = [
+      "✨ A little dream, a new address, and a beautiful beginning! 🏡❤️",
+      "",
+      "We're opening the doors to our new home and would love to have you be part of this special moment.",
+      "",
+      "📅 December 13, 2026",
+      `⏰ ${EVENT_TIME} (Any preferred time)`,
+      "",
+      `📍 Find your way to us: ${GOOGLE_MAPS_LOCATION_URL}`,
+      "",
+      "💌 We've created something special to share our celebration with you!",
+      "",
+      "Step into our little celebration: https://house-warming-sandy.vercel.app/ ✨",
+      "",
+      "Your presence will make our new beginning even more beautiful! ❤️",
+    ].join("\n");
+
     const shareData = {
       title: "Housewarming Invitation – Thiruneelakandan & Family",
-      text: "With joy in our hearts, our family warmly invites you to celebrate our housewarming on Sunday, December 13, 2026.",
-      url: window.location.href,
+      text: shareMessage,
     };
 
     try {
       if (navigator.share) {
         await navigator.share(shareData);
       } else {
-        await navigator.clipboard.writeText(shareData.url);
-        setStatus("Invitation website link copied!");
+        await navigator.clipboard.writeText(shareMessage);
+        setStatus("Invitation message copied!");
         setStatusType("success");
       }
     } catch (error) {
@@ -174,6 +189,129 @@ export default function HomePage() {
         setStatus("Unable to share right now. Please copy the website link.");
         setStatusType("error");
       }
+    }
+  }
+
+  async function downloadInvitationCard() {
+    if (downloadingCard) return;
+    setDownloadingCard(true);
+
+    try {
+      if (typeof document !== "undefined" && document.fonts?.ready) {
+        await document.fonts.ready.catch(() => {});
+      }
+
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve(image);
+        image.onerror = () => reject(new Error("Could not load invitation card."));
+        image.src = "/invitation-template-clean.jpg";
+      });
+
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas unavailable.");
+
+      const width = img.naturalWidth || 1024;
+      const height = img.naturalHeight || 1536;
+      canvas.width = width;
+      canvas.height = height;
+
+      ctx.drawImage(img, 0, 0, width, height);
+
+      const centerX = width / 2;
+      ctx.textAlign = "center";
+
+      ctx.fillStyle = "#2b4032";
+      ctx.font = '600 20px "DM Sans", sans-serif';
+      ctx.fillText("YOU ARE CORDIALLY INVITED TO OUR", centerX, 224);
+
+      ctx.fillStyle = "#1d3326";
+      ctx.font = '500 132px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText("HOUSE", centerX, 360);
+
+      ctx.fillStyle = "#b68936";
+      ctx.font = '400 112px "Great Vibes", "Cormorant Garamond", cursive';
+      ctx.fillText("Warming", centerX, 466);
+
+      ctx.fillStyle = "#1d3326";
+      ctx.font = '600 40px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText("F U N C T I O N", centerX, 536);
+
+      ctx.strokeStyle = "#b68936";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(315, 574);
+      ctx.lineTo(468, 574);
+      ctx.moveTo(556, 574);
+      ctx.lineTo(709, 574);
+      ctx.stroke();
+
+      ctx.fillStyle = "#b68936";
+      ctx.font = '26px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText("❋", centerX, 583);
+
+      ctx.fillStyle = "#2b4032";
+      ctx.font = '500 23px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText("With immense joy and gratitude to the Almighty,", centerX, 632);
+      ctx.fillText("we are delighted to invite you and your family", centerX, 664);
+      ctx.fillText("to grace the auspicious occasion of our", centerX, 696);
+
+      ctx.fillStyle = "#1d3326";
+      ctx.font = '700 28px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText("HOUSE WARMING CEREMONY", centerX, 746);
+
+      const dateCenterX = 590;
+      ctx.fillStyle = "#1d3326";
+      ctx.font = '600 54px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText("13.12.2026", dateCenterX, 855);
+
+      ctx.fillStyle = "#b68936";
+      ctx.font = '400 44px "Great Vibes", "Cormorant Garamond", cursive';
+      ctx.fillText("Sunday", dateCenterX, 906);
+
+      ctx.fillStyle = "#2b4032";
+      ctx.font = '600 18px "DM Sans", sans-serif';
+      ctx.fillText(`${EVENT_TIME}  ·  ${VENUE}`, dateCenterX, 934);
+
+      const blessingLines = [
+        "May this home be filled",
+        "with happiness, prosperity,",
+        "good health and",
+        "countless blessings.",
+      ];
+      ctx.fillStyle = "#1f3326";
+      ctx.font = '500 22px "Cormorant Garamond", Georgia, serif';
+      blessingLines.forEach((lineText, idx) => {
+        ctx.fillText(lineText, 756, 1068 + idx * 29);
+      });
+
+      ctx.fillStyle = "#2b4032";
+      ctx.font = '500 21px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText("We look forward to your presence", centerX - 10, 1372);
+      ctx.fillText("and blessings on this special occasion.", centerX - 10, 1398);
+
+      ctx.fillStyle = "#b68936";
+      ctx.font = '400 48px "Great Vibes", "Cormorant Garamond", cursive';
+      ctx.fillText("Warm Regards", centerX - 10, 1456);
+
+      ctx.fillStyle = "#1d3326";
+      ctx.font = '600 20px "Cormorant Garamond", Georgia, serif';
+      ctx.fillText(
+        "C. Thiruneelakandan & T. Selvanayaki  ·  T. Monika & T. Kiruthika",
+        centerX - 10,
+        1496,
+      );
+
+      const link = document.createElement("a");
+      link.download = "housewarming-invitation.png";
+      link.href = canvas.toDataURL("image/png");
+      link.click();
+    } catch {
+      setStatus("Unable to download the invitation card right now. Please try again.");
+      setStatusType("error");
+    } finally {
+      setDownloadingCard(false);
     }
   }
 
@@ -199,7 +337,7 @@ export default function HomePage() {
       `DTEND:${formatDate(end)}`,
       "SUMMARY:Housewarming Celebration – Thiruneelakandan & Family",
       `LOCATION:${VENUE}`,
-      `DESCRIPTION:Join Thiruneelakandan, Selvanayaki, Monika & Kiruthika as we celebrate our new home.\\nDate: Sunday, December 13, 2026 at 9:00 AM\\nLocation: Our New Home\\nGoogle Maps: ${GOOGLE_MAPS_LOCATION_URL}`,
+      `DESCRIPTION:Join Thiruneelakandan, Selvanayaki, Monika & Kiruthika as we celebrate our new home.\\nDate: Sunday, December 13, 2026 from 6:00 AM – 10:00 AM (Any preferred time)\\nLocation: Our New Home\\nGoogle Maps: ${GOOGLE_MAPS_LOCATION_URL}`,
       "STATUS:CONFIRMED",
       "END:VEVENT",
       "END:VCALENDAR",
@@ -249,6 +387,8 @@ export default function HomePage() {
 
       {/* SECTION 1: WELCOME & HERO */}
       <section className="hero" id="home">
+        {/* Soft Doorway Atmosphere Continuity Layer */}
+        <div className="hero-doorway-veil" aria-hidden="true" />
         {/* Subtle Background Radial Gold Glow */}
         <div className="hero-glow-layer" aria-hidden="true" />
 
@@ -387,10 +527,11 @@ export default function HomePage() {
             <button
               type="button"
               className="btn-primary"
-              onClick={() => setInvitationOpen(true)}
+              onClick={downloadInvitationCard}
+              disabled={downloadingCard}
             >
               <span className="btn-icon">↓</span>
-              <span>Personalize &amp; Download Card</span>
+              <span>{downloadingCard ? "Preparing Card..." : "Download Invitation Card"}</span>
             </button>
 
             <a className="btn-secondary" href="#save-date">
@@ -459,7 +600,7 @@ export default function HomePage() {
               </div>
               <h3 className="detail-card-title">The Sacred Time</h3>
               <p className="detail-card-main">{EVENT_TIME}</p>
-              <p className="detail-card-sub">Morning Muhurtham &amp; Housewarming</p>
+              <p className="detail-card-sub">Join us at any preferred time</p>
             </article>
 
             <article className="luxury-detail-card">
@@ -709,11 +850,6 @@ export default function HomePage() {
           <p className="footer-sub">A NEW HOME, A NEW BEGINNING · DECEMBER 13, 2026</p>
         </div>
       </footer>
-
-      {/* Personalized Invitation Card Canvas Modal */}
-      {invitationOpen && (
-        <InvitationModal onClose={() => setInvitationOpen(false)} />
-      )}
     </main>
   );
 }

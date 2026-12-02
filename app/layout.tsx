@@ -1,5 +1,6 @@
 import "./globals.css";
 import type { Metadata } from "next";
+import IntroGate from "@/components/IntroGate";
 
 export const metadata: Metadata = {
   title: "A New Home, A New Beginning",
@@ -13,7 +14,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <IntroGate>{children}</IntroGate>
+      </body>
     </html>
   );
 }
