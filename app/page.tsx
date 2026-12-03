@@ -298,10 +298,61 @@ export default function HomePage() {
       ctx.fillStyle = "#1d3326";
       ctx.font = '600 20px "Cormorant Garamond", Georgia, serif';
       ctx.fillText(
-        "C. Thiruneelakandan & T. Selvanayaki  ·  T. Monika & T. Kiruthika",
+        "C. Thiruneelakandan & T. Selvanayaki",
         centerX - 10,
-        1496,
+        1488,
       );
+
+      ctx.font = '600 18px "Cormorant Garamond", Georgia, serif';
+      const prefixText = "T. Monika, T. Kiruthika & ";
+      const babyText = "Baby";
+      const pawSize = 14;
+      const pawGap = 4;
+      const prefixW = ctx.measureText(prefixText).width;
+      const babyW = ctx.measureText(babyText).width;
+      const totalLineW = prefixW + pawSize + pawGap + babyW;
+      const lineStartX = centerX - 10 - totalLineW / 2;
+
+      ctx.textAlign = "left";
+      ctx.fillText(prefixText, lineStartX, 1514);
+
+      // Draw crisp single-paw icon before "Baby"
+      const pawX = lineStartX + prefixW;
+      const pawY = 1514 - 12.5;
+      const s = pawSize / 24;
+      ctx.save();
+      ctx.translate(pawX, pawY);
+      ctx.scale(s, s);
+      ctx.fillStyle = "#8c6728";
+
+      const drawToe = (cx: number, cy: number, rx: number, ry: number, deg: number) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate((deg * Math.PI) / 180);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      };
+      drawToe(6.2, 9.5, 1.75, 2.2, -14);
+      drawToe(10.1, 6.6, 1.8, 2.3, -4);
+      drawToe(14.3, 6.6, 1.8, 2.3, 4);
+      drawToe(18.1, 9.6, 1.75, 2.2, 14);
+
+      ctx.beginPath();
+      ctx.moveTo(12.1, 11.4);
+      ctx.bezierCurveTo(9.2, 11.4, 7.0, 13.6, 7.0, 16.2);
+      ctx.bezierCurveTo(7.0, 17.85, 8.2, 18.9, 9.8, 18.9);
+      ctx.bezierCurveTo(10.75, 18.9, 11.4, 18.5, 12.1, 18.5);
+      ctx.bezierCurveTo(12.8, 18.5, 13.45, 18.9, 14.4, 18.9);
+      ctx.bezierCurveTo(16.0, 18.9, 17.2, 17.85, 17.2, 16.2);
+      ctx.bezierCurveTo(17.2, 13.6, 15.0, 11.4, 12.1, 11.4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      ctx.fillStyle = "#1d3326";
+      ctx.fillText(babyText, pawX + pawSize + pawGap, 1514);
 
       const link = document.createElement("a");
       link.download = "housewarming-invitation.png";
@@ -337,7 +388,7 @@ export default function HomePage() {
       `DTEND:${formatDate(end)}`,
       "SUMMARY:Housewarming Celebration – Thiruneelakandan & Family",
       `LOCATION:${VENUE}`,
-      `DESCRIPTION:Join Thiruneelakandan, Selvanayaki, Monika & Kiruthika as we celebrate our new home.\\nDate: Sunday, December 13, 2026 from 6:00 AM – 10:00 AM (Any preferred time)\\nLocation: Our New Home\\nGoogle Maps: ${GOOGLE_MAPS_LOCATION_URL}`,
+      `DESCRIPTION:Join Thiruneelakandan, Selvanayaki, Monika, Kiruthika & Baby as we celebrate our new home.\\nDate: Sunday, December 13, 2026 from 6:00 AM – 10:00 AM (Any preferred time)\\nLocation: Our New Home\\nGoogle Maps: ${GOOGLE_MAPS_LOCATION_URL}`,
       "STATUS:CONFIRMED",
       "END:VEVENT",
       "END:VCALENDAR",
@@ -512,9 +563,24 @@ export default function HomePage() {
             </div>
 
             <div className="family-names-secondary">
-              <span className="family-person-sub">T. Monika</span>
-              <span className="family-connector-sub">&amp;</span>
+              <span className="family-person-sub">T. Monika,</span>
               <span className="family-person-sub">T. Kiruthika</span>
+              <span className="family-connector-sub">&amp;</span>
+              <span className="family-person-sub family-baby-wrap">
+                <svg
+                  className="single-paw-icon"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <ellipse cx="6.2" cy="9.5" rx="1.75" ry="2.2" transform="rotate(-14 6.2 9.5)" />
+                  <ellipse cx="10.1" cy="6.6" rx="1.8" ry="2.3" transform="rotate(-4 10.1 6.6)" />
+                  <ellipse cx="14.3" cy="6.6" rx="1.8" ry="2.3" transform="rotate(4 14.3 6.6)" />
+                  <ellipse cx="18.1" cy="9.6" rx="1.75" ry="2.2" transform="rotate(14 18.1 9.6)" />
+                  <path d="M12.1 11.4c-2.9 0-5.1 2.2-5.1 4.8 0 1.65 1.2 2.7 2.8 2.7.95 0 1.6-.4 2.3-.4s1.35.4 2.3.4c1.6 0 2.8-1.05 2.8-2.7 0-2.6-2.2-4.8-5.1-4.8Z" />
+                </svg>
+                <span>Baby</span>
+              </span>
             </div>
 
             <p className="family-warm-invitation">
@@ -821,14 +887,33 @@ export default function HomePage() {
           {/* Family Sign-Off */}
           <div className="closing-family-signature">
             <p className="signature-intro">Looking forward to welcoming you with warmth,</p>
-            <div className="signature-names">
-              <span className="sig-name">C. Thiruneelakandan</span>
-              <span className="sig-bullet">·</span>
-              <span className="sig-name">T. Selvanayaki</span>
-              <span className="sig-bullet">·</span>
-              <span className="sig-name">T. Monika</span>
-              <span className="sig-bullet">·</span>
-              <span className="sig-name">T. Kiruthika</span>
+            <div className="signature-names signature-names-stacked">
+              <div className="signature-names-row">
+                <span className="sig-name">C. Thiruneelakandan</span>
+                <span className="sig-bullet">·</span>
+                <span className="sig-name">T. Selvanayaki</span>
+              </div>
+              <div className="signature-names-row">
+                <span className="sig-name">T. Monika</span>
+                <span className="sig-bullet">·</span>
+                <span className="sig-name">T. Kiruthika</span>
+                <span className="sig-bullet">·</span>
+                <span className="sig-name family-baby-wrap">
+                  <svg
+                    className="single-paw-icon"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <ellipse cx="6.2" cy="9.5" rx="1.75" ry="2.2" transform="rotate(-14 6.2 9.5)" />
+                    <ellipse cx="10.1" cy="6.6" rx="1.8" ry="2.3" transform="rotate(-4 10.1 6.6)" />
+                    <ellipse cx="14.3" cy="6.6" rx="1.8" ry="2.3" transform="rotate(4 14.3 6.6)" />
+                    <ellipse cx="18.1" cy="9.6" rx="1.75" ry="2.2" transform="rotate(14 18.1 9.6)" />
+                    <path d="M12.1 11.4c-2.9 0-5.1 2.2-5.1 4.8 0 1.65 1.2 2.7 2.8 2.7.95 0 1.6-.4 2.3-.4s1.35.4 2.3.4c1.6 0 2.8-1.05 2.8-2.7 0-2.6-2.2-4.8-5.1-4.8Z" />
+                  </svg>
+                  <span>Baby</span>
+                </span>
+              </div>
             </div>
           </div>
 

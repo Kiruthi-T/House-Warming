@@ -528,7 +528,7 @@ textarea:focus-visible {
 
 .family-person {
   font-family: "Cormorant Garamond", serif;
-  font-size: clamp(25px, 4.2vw, 34px);
+  font-size: clamp(29px, 4.8vw, 40px);
   font-weight: 600;
   color: #fff9e8;
   letter-spacing: 0.02em;
@@ -537,7 +537,7 @@ textarea:focus-visible {
 
 .family-connector {
   font-family: "Cormorant Garamond", serif;
-  font-size: clamp(22px, 3.5vw, 28px);
+  font-size: clamp(24px, 3.8vw, 32px);
   font-style: italic;
   color: var(--gold-bright);
 }
@@ -587,6 +587,20 @@ textarea:focus-visible {
   font-size: clamp(19px, 3vw, 24px);
   font-style: italic;
   color: var(--gold-bright);
+}
+
+.family-baby-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.single-paw-icon {
+  width: 0.85em;
+  height: 0.85em;
+  color: var(--gold-light);
+  opacity: 0.92;
+  flex-shrink: 0;
 }
 
 .family-warm-invitation {
@@ -1334,6 +1348,19 @@ textarea:focus-visible {
   gap: 8px 12px;
 }
 
+.signature-names-stacked {
+  flex-direction: column;
+  gap: 6px;
+}
+
+.signature-names-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+
 .sig-name {
   font-family: "Cormorant Garamond", serif;
   font-size: 19px;
@@ -1527,7 +1554,7 @@ textarea:focus-visible {
     margin-bottom: 28px;
   }
   .family-person {
-    font-size: 24px;
+    font-size: 28px;
   }
   .family-person-sub {
     font-size: 20px;
@@ -1581,7 +1608,7 @@ textarea:focus-visible {
     font-size: 38px;
   }
   .family-person {
-    font-size: 22px;
+    font-size: 25px;
   }
   .family-person-sub {
     font-size: 18px;
